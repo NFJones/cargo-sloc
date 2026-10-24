@@ -27,7 +27,7 @@ The installed executable is named `cargo-sloc`, so Cargo invokes it as
 Install a published release with:
 
 ```sh
-cargo install cargo-sloc
+cargo install cargo-sloc --locked
 ```
 
 Install the current checkout with:
@@ -36,6 +36,9 @@ Install the current checkout with:
 just install
 cargo sloc --version
 ```
+
+Both installation paths use the committed `Cargo.lock` dependency versions to
+avoid unvalidated dependency updates during installation.
 
 Rust and Cargo 1.95 or newer are required.
 

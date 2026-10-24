@@ -9,9 +9,9 @@ build:
 build-release:
     cargo build --all-targets --all-features --release
 
-# Install or update cargo-sloc from this checkout.
+# Install or update cargo-sloc using this checkout's locked dependencies.
 install:
-    cargo install --path . --force
+    cargo install --path . --locked --force
 
 # Run the release binary with optional arguments.
 run *args:

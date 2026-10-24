@@ -6,6 +6,21 @@ use std::process::{Command, Output};
 use serde_json::Value;
 use tempfile::TempDir;
 
+#[test]
+fn local_install_uses_the_committed_lockfile() {
+    let (_, recipe) = include_str!("../Justfile")
+        .split_once("\ninstall:\n")
+        .expect("local install recipe");
+    let command = recipe.lines().next().expect("install command").trim();
+    assert!(command.starts_with("cargo install "));
+    assert!(
+        command
+            .split_whitespace()
+            .any(|argument| argument == "--locked"),
+        "local installation must use the dependency versions validated by CI"
+    );
+}
+
 const TABLE_EMPTY: &str = " Package ┆ Language ┆ Files ┆ Lines ┆ Blanks ┆ Comments ┆ Code ┆ Test \n\
 ═════════╪══════════╪═══════╪═══════╪════════╪══════════╪══════╪══════\n\
 \x20Total   ┆ All      ┆     0 ┆     0 ┆      0 ┆        0 ┆    0 ┆    0 \n";

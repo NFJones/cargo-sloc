@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "cargo-sloc"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "cargo-config2",
  "cargo_metadata",

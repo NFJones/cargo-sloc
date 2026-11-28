@@ -50,7 +50,7 @@ pub struct Report {
     pub selection: Selection,
     /// Deterministically ordered Scope rows.
     pub packages: Vec<ScopeRow>,
-    /// Arithmetic sum of Scope rows.
+    /// Arithmetic sum of Scope rows, retaining Test unavailability for JSON.
     pub total: Counts,
     /// Deterministically ordered warnings.
     pub warnings: Vec<Warning>,
@@ -281,6 +281,19 @@ impl Report {
         }
     }
 
+    fn table_total(&self) -> Result<Counts, AppError> {
+        let test = match self.total.test {
+            known @ TestCount::Known(_) => known,
+            TestCount::Unavailable => self
+                .packages
+                .iter()
+                .map(|row| row.counts.test)
+                .filter(|test| matches!(test, TestCount::Known(_)))
+                .try_fold(TestCount::default(), TestCount::checked_add)?,
+        };
+        Ok(Counts { test, ..self.total })
+    }
+
     fn render_table(&self) -> Result<String, AppError> {
         let mut table = Table::new();
         table
@@ -309,7 +322,7 @@ impl Report {
             ));
             previous_scope = Some(row.scope.clone());
         }
-        table.add_row(report_table_row("Total", "All", self.total));
+        table.add_row(report_table_row("Total", "All", self.table_total()?));
 
         let mut output = table.to_string();
         output = remove_intra_scope_dividers(output, &self.packages);
@@ -351,7 +364,7 @@ impl Report {
         for (language, counts) in rows {
             table.add_row(totals_table_row(&language.to_string(), counts));
         }
-        table.add_row(totals_table_row("Total", self.total));
+        table.add_row(totals_table_row("Total", self.table_total()?));
 
         let mut output = table.to_string();
         while output.ends_with('\n') {
@@ -823,10 +836,13 @@ mod tests {
         assert!(!table.contains("mixed ("));
         assert!(
             table.contains(
-                " Total   ┆ All        ┆     2 ┆     7 ┆      0 ┆        1 ┆    5 ┆  n/a "
+                " Total   ┆ All        ┆     2 ┆     7 ┆      0 ┆        1 ┆    5 ┆    1 "
             )
         );
-        assert!(table.lines().filter(|line| line.ends_with(" n/a ")).count() == 2);
+        assert_eq!(
+            table.lines().filter(|line| line.ends_with(" n/a ")).count(),
+            1
+        );
     }
 
     #[test]

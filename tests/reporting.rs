@@ -22,7 +22,7 @@ fn table_renders_package_counts_and_total_exactly() {
          \x20ordinary ┆ TOML     ┆     1 ┆     4 ┆      0 ┆        0 ┆    4 ┆  n/a \n\
          \x20         ┆ Rust     ┆     1 ┆     3 ┆      1 ┆        1 ┆    1 ┆    0 \n\
          ╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌\n\
-         \x20Total    ┆ All      ┆     2 ┆     7 ┆      1 ┆        1 ┆    5 ┆  n/a \n"
+         \x20Total    ┆ All      ┆     2 ┆     7 ┆      1 ┆        1 ┆    5 ┆    0 \n"
     );
 }
 
@@ -31,6 +31,8 @@ fn totals_aggregate_languages_across_scopes_after_root_file_filtering() {
     let root = TempDir::new().expect("create Root");
     package_at(root.path().join("first"), "first", "pub fn first() {}\n");
     package_at(root.path().join("second"), "second", "pub fn second() {}\n");
+    write(root.path().join("first/tests/smoke.rs"), "fn main() {}\n");
+    write(root.path().join("second/tests/smoke.rs"), "fn main() {}\n");
     write(root.path().join("first/tool.py"), "print('first')\n");
     write(root.path().join("second/tool.py"), "print('second')\n");
     write(root.path().join("tool.py"), "print('root')\n");
@@ -51,6 +53,11 @@ fn totals_aggregate_languages_across_scopes_after_root_file_filtering() {
     assert_eq!(
         python_rows[0].split('┆').map(str::trim).collect::<Vec<_>>(),
         ["Python", "3", "3", "0", "0", "3", "n/a"]
+    );
+    let total = included.lines().last().expect("final totals row");
+    assert_eq!(
+        total.split('┆').map(str::trim).collect::<Vec<_>>(),
+        ["Total", "9", "15", "0", "0", "13", "2"]
     );
 
     let excluded = run(root.path(), ["--totals", "--root-files", "exclude"]);
@@ -100,6 +107,8 @@ fn root_only_reports_use_one_structural_root_scope() {
     assert_eq!(table.matches("<root>").count(), 1);
     assert!(table.contains("Rust (unconfigured)"));
     assert!(table.contains("Python"));
+    let total = table.lines().last().expect("final totals row");
+    assert_eq!(total.split('┆').next_back().map(str::trim), Some("0"));
 }
 
 #[test]
@@ -384,8 +393,8 @@ fn mixed_language_reports_merge_rust_extensions_and_shebang_sources() {
     assert!(table.contains("         ┆ Rust       "));
     assert_eq!(
         table.lines().filter(|line| line.ends_with(" n/a ")).count(),
-        4,
-        "lexical rows and their aggregate have unavailable Test counts"
+        3,
+        "only the lexical rows have unavailable Test counts"
     );
 }
 

@@ -1061,13 +1061,13 @@ An Accountant that cannot determine test-only provenance MUST render `n/a` in
 its `Test` cell, right-aligned like a numeric value; it MUST NOT render zero.
 Only configuration-aware Rust rows MUST retain numeric `Test` values.
 
-The final row MUST be a `Total` row whose available numeric values are
-arithmetic sums of the preceding rows. Its `Package` cell MUST be `Total` and
-its `Language` cell MUST be `All`. If any preceding row has an unavailable
-`Test` value, the Total `Test` value MUST also be `n/a`; a report with no rows
-MUST retain a numeric zero Total `Test` value. Because the rows partition the
-Root Source Inventory, the Total `Files` and `Lines` values MUST equal the
-unique accounted-identity checks in Section 8.
+The final row MUST be a `Total` row whose count columns are arithmetic sums
+of the preceding rows' numeric values. Its `Package` cell MUST be `Total` and
+its `Language` cell MUST be `All`. The Total `Test` value MUST sum the known
+`Test` counts, skipping `n/a` cells. If there are no known `Test` counts, the
+total MUST be zero. Because the rows partition the Root Source Inventory, the
+Total `Files` and `Lines` values MUST equal the unique accounted-identity
+checks in Section 8.
 
 The terminal table MUST contain no ANSI escape sequences or raw terminal
 control characters, whether stdout is attached to a terminal or redirected.
@@ -1079,9 +1079,9 @@ line feed.
 all selection, target, feature, and Root-file filters have been applied, it
 MUST aggregate the resolved Scope/language rows into one row per displayed
 language. Its rows MUST be ordered by descending `Lines`, then language name,
-and its final `Total` row MUST retain the arithmetic aggregate of all language
-rows. `--totals` MUST be rejected with `--json`; JSON retains the Scope-resolved
-schema-version 3 rows defined below.
+and its final `Total` row MUST sum the available counts using the same rules
+as the default terminal table. `--totals` MUST be rejected with `--json`; JSON
+retains the Scope-resolved schema-version 3 rows defined below.
 
 ### 11.2 JSON
 

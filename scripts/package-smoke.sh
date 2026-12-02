@@ -93,7 +93,11 @@ EOF
 "$install_root/bin/cargo-sloc" "$fixture" > "$work/report.md"
 grep -Eq 'packaged-smoke.*TOML.*1.*4.*0.*0.*4.*n/a' "$work/report.md"
 grep -Eq 'Rust.*1.*3.*1.*1.*1.*0' "$work/report.md"
-grep -Eq 'Total.*All.*2.*7.*1.*1.*5.*n/a' "$work/report.md"
+grep -Eq 'Total.*All.*2.*7.*1.*1.*5[[:space:]]*┆[[:space:]]*0[[:space:]]*$' "$work/report.md" || {
+    printf 'expected a terminal Test total of 0 with mixed Rust and TOML rows:\n' >&2
+    cat "$work/report.md" >&2
+    exit 1
+}
 
 "$install_root/bin/cargo-sloc" --json "$fixture" > "$work/report.json"
 grep -Fq '"name": "packaged-smoke"' "$work/report.json"

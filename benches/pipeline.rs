@@ -469,15 +469,10 @@ struct ExternalSample {
 }
 
 fn cargo_sloc_binary() -> PathBuf {
-    if let Some(path) = env::var_os("CARGO_SLOC_BENCH_BINARY") {
-        return PathBuf::from(path);
-    }
-    let benchmark = env::current_exe().expect("resolve benchmark executable");
-    let profile = benchmark
-        .parent()
-        .and_then(Path::parent)
-        .expect("benchmark executable is beneath the Cargo profile directory");
-    profile.join(format!("cargo-sloc{}", env::consts::EXE_SUFFIX))
+    env::var_os("CARGO_SLOC_BENCH_BINARY").map_or_else(
+        || PathBuf::from(env!("CARGO_BIN_EXE_cargo-sloc")),
+        PathBuf::from,
+    )
 }
 
 fn run_external(invocation: ExternalInvocation<'_>, root: &Path) -> ExternalSample {
@@ -541,7 +536,7 @@ fn report_external_scenario_metrics() {
     let binary = cargo_sloc_binary();
     assert!(
         binary.is_file(),
-        "release cargo-sloc binary not found at {}; set CARGO_SLOC_BENCH_BINARY to override",
+        "cargo-sloc binary not found at {}; set CARGO_SLOC_BENCH_BINARY to override",
         binary.display()
     );
 
